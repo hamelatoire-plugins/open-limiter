@@ -1,0 +1,217 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]*.[0-9]*.[0-9]*']
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+# Pushes to main run one at a time, so two releases can't pick the same version.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Whether this commit is released, and as which version. A merged pull request is released
+  # only if it carries one of the labels release:patch, release:minor or release:major, which
+  # bump the newest v* tag (the first release is v0.1.0 whatever the label). Pushing a tag such
+  # as v0.2.0 releases that version as is. Builds that aren't released are still stamped with
+  # the next patch version.
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      release: ${{ steps.next.outputs.release }}
+      build: ${{ steps.changes.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A pull request that only touches the website or documentation (any .md file, docs/ or
+      # .claude/) doesn't need the plugins built. The build jobs still run, since the ruleset
+      # requires them, but skip every step and pass at once.
+      # Pushes to main and tags always build.
+      - id: changes
+        run: |
+          build=true
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # The checkout is the pull request merged into its base, so HEAD^1 is the base.
+            if files=$(git diff --name-only HEAD^1 HEAD); then
+              if ! grep -qvE '^(site/|docs/|\.claude/|\.github/workflows/pages\.yml$)|\.md$' <<< "$files"; then
+                build=false
+              fi
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Build the plugins: $build"
+
+      - id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bump=patch
+          release=false
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            labels=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls"               --jq '.[0].labels[].name' 2>/dev/null || true)
+            for level in major minor patch; do
+              if grep -qx "release:$level" <<< "$labels"; then
+                bump=$level
+                release=true
+                break
+              fi
+            done
+          fi
+
+          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version=${GITHUB_REF#refs/tags/v}
+            release=true
+          elif [[ -z "$latest" ]]; then
+            version=0.1.0
+          else
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            case $bump in
+              major) version="$((major + 1)).0.0" ;;
+              minor) version="$major.$((minor + 1)).0" ;;
+              *) version="$major.$minor.$((patch + 1))" ;;
+            esac
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Version: $version (released: $release)"
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest }
+          - { name: linux, os: ubuntu-22.04 }
+          # Built for both Apple Silicon and Intel, then joined into one universal bundle.
+          - { name: macos-universal, os: macos-latest }
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        if: needs.version.outputs.build == 'true'
+
+      - name: Install Linux dependencies
+        if: needs.version.outputs.build == 'true' && runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libgl-dev libjack-dev libx11-xcb-dev libxcb1-dev \
+            libxcb-dri2-0-dev libxcb-icccm4-dev libxcursor-dev libxkbcommon-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: needs.version.outputs.build == 'true'
+        with:
+          targets: ${{ runner.os == 'macOS' && 'x86_64-apple-darwin,aarch64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        if: needs.version.outputs.build == 'true'
+        with:
+          key: ${{ matrix.name }}
+
+      - name: Set the version
+        if: needs.version.outputs.build == 'true'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: python3 .github/set_version.py "$VERSION" || python .github/set_version.py "$VERSION"
+
+      - name: Test
+        if: needs.version.outputs.build == 'true'
+        run: cargo test --lib
+
+      - name: Bundle VST3 and CLAP
+        if: needs.version.outputs.build == 'true'
+        run: |
+          if [[ "${{ runner.os }}" == 'macOS' ]]; then
+            export MACOSX_DEPLOYMENT_TARGET=10.13
+            cargo xtask bundle-universal limiter --release
+          else
+            cargo xtask bundle limiter --release
+          fi
+
+      # Logic and GarageBand only load Audio Units, so macOS also gets the CLAP wrapped as an AU.
+      - name: Build the Audio Unit
+        if: needs.version.outputs.build == 'true' && runner.os == 'macOS'
+        run: MACOSX_DEPLOYMENT_TARGET=10.13 ./au/build.sh
+
+      # auval is Apple's own check, the one Logic runs before it lists an Audio Unit.
+      - name: Validate the Audio Unit
+        if: needs.version.outputs.build == 'true' && runner.os == 'macOS'
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R target/bundled/*.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -v aufx Limt Hmlt
+
+      - uses: actions/upload-artifact@v4
+        if: needs.version.outputs.build == 'true'
+        with:
+          name: open-limiter-plugins-${{ matrix.name }}
+          path: target/bundled/
+          if-no-files-found: error
+
+      - name: Build the Windows installer
+        if: needs.version.outputs.build == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          ./installer/windows/build.ps1
+
+      - uses: actions/upload-artifact@v4
+        if: needs.version.outputs.build == 'true' && runner.os == 'Windows'
+        with:
+          name: open-limiter-installer-windows
+          path: target/installer/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: needs.version.outputs.release == 'true'
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      # The installer is attached as is. Every other download is zipped.
+      - name: Gather the downloads
+        run: |
+          mkdir release
+          for dir in artifacts/*/; do
+            name=$(basename "$dir")
+            if [[ "$name" == *-installer-* ]]; then
+              cp "$dir"*.exe release/
+            else
+              (cd "$dir" && zip -qr "../../release/$name.zip" .)
+            fi
+          done
+          ls release
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: v${{ needs.version.outputs.version }}
+        run: |
+          gh release create "$VERSION" release/* \
+            --target "$GITHUB_SHA" \
+            --title "Open Limiter $VERSION" \
+            --generate-notes

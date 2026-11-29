@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Limiter: a free brickwall limiter plugin</title>
+  <meta name="description" content="A free, open-source brickwall limiter with lookahead and true-peak detection, in VST3 and CLAP formats for Windows, macOS and Linux, and as an Audio Unit on macOS.">
+  <meta property="og:title" content="Open Limiter">
+  <meta property="og:description" content="A free, open-source brickwall limiter with lookahead and true-peak detection, in VST3 and CLAP formats for Windows, macOS and Linux, and as an Audio Unit on macOS.">
+  <meta property="og:image" content="screenshots/plugin.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>Open Limiter</a>
+    <nav>
+      <a class="hub" href="https://hamelatoire-plugins.github.io/">&larr; All plugins</a>
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/hamelatoire-plugins/open-limiter">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>Open Limiter</h1>
+        <p class="lede">A free brickwall limiter for your DAW. Turn up the gain to make a mix
+          louder: the lookahead turns it down smoothly before each peak, and the output never
+          goes past the ceiling, between the samples included.</p>
+        <ul class="tags">
+          <li>VST3</li>
+          <li>CLAP</li>
+          <li>Audio Unit</li>
+          <li>Windows</li>
+          <li>macOS</li>
+          <li>Linux</li>
+          <li>Free and open source (GPL)</li>
+        </ul>
+        <div class="actions">
+          <a class="button primary" href="#download">Download</a>
+          <a class="button" href="https://github.com/hamelatoire-plugins/open-limiter">Source on GitHub</a>
+        </div>
+      </div>
+      <figure class="shot">
+        <img src="screenshots/plugin.png" width="1350" height="810"
+             alt="Open Limiter limiting a drum and bass loop to a -1 dBTP ceiling: the input peaks rise above the ceiling, the output stops at it, and the gain reduction hangs from the top of the graph">
+        <figcaption>A drum and bass loop held under a -1&nbsp;dBTP ceiling</figcaption>
+      </figure>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <h2>What it does</h2>
+        <p class="sub">Louder, without a single over.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>Gain and ceiling</h3>
+            <p>Up to +24&nbsp;dB of gain into the limiter, and a ceiling from -12 to 0&nbsp;dB
+              that the output never goes past.</p>
+          </div>
+          <div class="card">
+            <h3>True peak</h3>
+            <p>Finds the peaks between samples by oversampling 4x, as ITU-R BS.1770 describes,
+              so the ceiling holds in dBTP for streaming and broadcast.</p>
+          </div>
+          <div class="card">
+            <h3>Lookahead</h3>
+            <p>1 to 10&nbsp;ms. The gain ramps down smoothly before each peak instead of
+              jumping, and the latency is reported to your DAW.</p>
+          </div>
+          <div class="card">
+            <h3>Release or auto</h3>
+            <p>Set the release from 1&nbsp;ms to 1&nbsp;s, or let Auto release recover fast after
+              short peaks and slowly after long stretches of limiting.</p>
+          </div>
+          <div class="card">
+            <h3>Stereo link</h3>
+            <p>Turn both channels down together to keep the image, each on its own for more
+              level, or anything in between.</p>
+          </div>
+          <div class="card">
+            <h3>See what it does</h3>
+            <p>Input, output and gain-reduction meters, eight seconds of history, the highest
+              true peak, and short-term and integrated loudness in LUFS.</p>
+          </div>
+          <div class="card">
+            <h3>Free, for good</h3>
+            <p>Licensed GPL-3.0-or-later. Read it, build it, change it.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="formats">
+      <div class="wrap">
+        <h2>Formats</h2>
+        <p class="sub">All three formats run the same limiter.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>VST3</h3>
+            <p>For most DAWs: Ableton Live, Cubase, Studio One, Reaper, FL Studio, Bitwig and more.</p>
+          </div>
+          <div class="card">
+            <h3>CLAP</h3>
+            <p>For DAWs with CLAP support, such as Bitwig, Reaper and Studio One.</p>
+          </div>
+          <div class="card">
+            <h3>Audio Unit</h3>
+            <p>For Logic Pro and GarageBand on macOS, which only load Audio Units.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="wrap">
+        <h2>Download</h2>
+        <p class="sub">Every download comes from the
+          <a href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest">latest release on GitHub</a>.</p>
+
+        <!--
+          Each link with data-asset points at releases/latest/download/<asset>, so it works with
+          no script. download.js checks the latest release: if there isn't one, the links fall
+          back to the releases page; if there is, links to files it doesn't have are hidden, and
+          links with data-asset-pattern (file names that carry the version) are filled in.
+          A link with data-fallback stays, pointing at the latest release page, when the file
+          isn't found.
+        -->
+        <div class="grid">
+          <div class="card platform">
+            <h3>Windows <small>64-bit</small></h3>
+            <ul class="files">
+              <li>
+                <a data-asset-pattern="-windows-setup\.exe$" data-fallback
+                   href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest">
+                  <strong>Installer</strong><span>Installs the VST3 and CLAP plugins</span></a>
+              </li>
+              <li>
+                <a data-asset="open-limiter-plugins-windows.zip"
+                   href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest/download/open-limiter-plugins-windows.zip">
+                  <strong>VST3 and CLAP</strong><span>open-limiter-plugins-windows.zip</span></a>
+              </li>
+            </ul>
+          </div>
+          <div class="card platform">
+            <h3>macOS <small>Apple Silicon and Intel</small></h3>
+            <ul class="files">
+              <li>
+                <a data-asset="open-limiter-plugins-macos-universal.zip"
+                   href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest/download/open-limiter-plugins-macos-universal.zip">
+                  <strong>VST3, CLAP and Audio Unit</strong><span>open-limiter-plugins-macos-universal.zip</span></a>
+              </li>
+            </ul>
+          </div>
+          <div class="card platform">
+            <h3>Linux <small>x86-64</small></h3>
+            <ul class="files">
+              <li>
+                <a data-asset="open-limiter-plugins-linux.zip"
+                   href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest/download/open-limiter-plugins-linux.zip">
+                  <strong>VST3 and CLAP</strong><span>open-limiter-plugins-linux.zip</span></a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="release-note" id="release-note">Can't find your file? See
+          <a href="https://github.com/hamelatoire-plugins/open-limiter/releases">all releases</a>.</p>
+
+        <div class="install">
+          <h3>Installing the plugins</h3>
+          <p>On Windows, the installer puts the plugins in the right folders for you. Otherwise,
+            unzip and copy the <code>.vst3</code> and <code>.clap</code> bundles into your plugin
+            folders, then rescan plugins in your DAW. On macOS, the Audio Unit
+            (<code>.component</code>) goes in <code>~/Library/Audio/Plug-Ins/Components</code>.</p>
+          <table>
+            <thead>
+              <tr><th>System</th><th>VST3</th><th>CLAP</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Windows</td><td><code>C:\Program Files\Common Files\VST3</code></td><td><code>C:\Program Files\Common Files\CLAP</code></td></tr>
+              <tr><td>macOS</td><td><code>~/Library/Audio/Plug-Ins/VST3</code></td><td><code>~/Library/Audio/Plug-Ins/CLAP</code></td></tr>
+              <tr><td>Linux</td><td><code>~/.vst3</code></td><td><code>~/.clap</code></td></tr>
+            </tbody>
+          </table>
+          <p>The macOS builds aren't signed, so macOS blocks them at first. After copying them,
+            clear the quarantine flag with <code>xattr -dr com.apple.quarantine</code> on each
+            bundle.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Open Limiter is free software under the
+      <a href="https://github.com/hamelatoire-plugins/open-limiter/blob/main/COPYING">GPL-3.0-or-later</a>.
+      Source, issues and build instructions are on
+      <a href="https://github.com/hamelatoire-plugins/open-limiter">GitHub</a>.
+      It's one of the free <a href="https://hamelatoire-plugins.github.io/">Hamelatoire audio plugins</a>.
+      VST is a trademark of Steinberg Media Technologies GmbH.
+    </div>
+  </footer>
+
+  <script src="download.js" defer></script>
+</body>
+</html>
