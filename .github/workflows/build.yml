@@ -165,6 +165,58 @@ jobs:
           path: target/bundled/
           if-no-files-found: error
 
+      # The macOS installer (ADR 0013): one package with a choice for each format.
+      - name: Build the macOS installer
+        if: needs.version.outputs.build == 'true' && runner.os == 'macOS'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: ./installer/macos/build.sh --version "$VERSION"
+
+      # Installs the package on this throwaway runner, first without the CLAP to check that
+      # the format choices work, then whole, and checks that every bundle is in its folder.
+      - name: Check the macOS installer
+        if: needs.version.outputs.build == 'true' && runner.os == 'macOS'
+        run: |
+          pkg=$(ls target/installer/*-macos.pkg)
+          installer -pkginfo -pkg "$pkg"
+          ids='com\.hamelatoire\.open-limiter\..*'
+          cat > "$RUNNER_TEMP/changes.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><array>
+          <dict><key>choiceIdentifier</key><string>format.clap</string><key>choiceAttribute</key><string>selected</string><key>attributeSetting</key><integer>0</integer></dict>
+          </array></plist>
+          EOF
+          sudo installer -pkg "$pkg" -target / -applyChoiceChangesXML "$RUNNER_TEMP/changes.plist"
+          pkgutil --pkgs="$ids" | tee "$RUNNER_TEMP/partial.txt"
+          expected=$(ls target/macos/packages | grep -vc '^clap\.pkg$')
+          ! grep -q '\.clap$' "$RUNNER_TEMP/partial.txt" && [[ $(wc -l < "$RUNNER_TEMP/partial.txt") -eq $expected ]] ||
+            { echo "::error::Unticking CLAP installed the wrong packages"; exit 1; }
+          for id in $(cat "$RUNNER_TEMP/partial.txt"); do sudo pkgutil --forget "$id" >/dev/null; done
+
+          sudo installer -pkg "$pkg" -target /
+          for component in target/macos/packages/*.pkg; do
+            case $component in
+              */vst3.pkg) folder=VST3 ;;
+              */clap.pkg) folder=CLAP ;;
+              */au.pkg) folder=Components ;;
+            esac
+            bundles=$(pkgutil --payload-files "$component" | grep -E '^\./[^/]+\.(vst3|clap|component)$')
+            [[ $(wc -l <<< "$bundles") -eq 1 ]] || { echo "::error::$component should hold one bundle"; exit 1; }
+            path="/Library/Audio/Plug-Ins/$folder/${bundles#./}"
+            echo "$path"
+            test -f "$path/Contents/Info.plist" || { echo "::error::$path is missing"; exit 1; }
+          done
+          [[ $(pkgutil --pkgs="$ids" | wc -l) -eq $(ls target/macos/packages | wc -l) ]] ||
+            { echo "::error::Not every package left a receipt"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        if: needs.version.outputs.build == 'true' && runner.os == 'macOS'
+        with:
+          name: open-limiter-installer-macos
+          path: target/installer/*-macos.pkg
+          if-no-files-found: error
+
       - name: Build the Windows installer
         if: needs.version.outputs.build == 'true' && runner.os == 'Windows'
         shell: pwsh
@@ -191,14 +243,14 @@ jobs:
         with:
           path: artifacts
 
-      # The installer is attached as is. Every other download is zipped.
+      # The installers (.exe and .pkg) are attached as is. Every other download is zipped.
       - name: Gather the downloads
         run: |
           mkdir release
           for dir in artifacts/*/; do
             name=$(basename "$dir")
             if [[ "$name" == *-installer-* ]]; then
-              cp "$dir"*.exe release/
+              cp "$dir"* release/
             else
               (cd "$dir" && zip -qr "../../release/$name.zip" .)
             fi

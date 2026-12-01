@@ -147,6 +147,11 @@
             <h3>macOS <small>Apple Silicon and Intel</small></h3>
             <ul class="files">
               <li>
+                <a data-asset-pattern="-macos\.pkg$"
+                   href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest">
+                  <strong>Installer</strong><span>Installs the VST3, CLAP and Audio Unit plugins</span></a>
+              </li>
+              <li>
                 <a data-asset="open-limiter-plugins-macos-universal.zip"
                    href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest/download/open-limiter-plugins-macos-universal.zip">
                   <strong>VST3, CLAP and Audio Unit</strong><span>open-limiter-plugins-macos-universal.zip</span></a>
@@ -170,7 +175,7 @@
 
         <div class="install">
           <h3>Installing the plugins</h3>
-          <p>On Windows, the installer puts the plugins in the right folders for you. Otherwise,
+          <p>On Windows and macOS, the installers put the plugins in the right folders for you. Otherwise,
             unzip and copy the <code>.vst3</code> and <code>.clap</code> bundles into your plugin
             folders, then rescan plugins in your DAW. On macOS, the Audio Unit
             (<code>.component</code>) goes in <code>~/Library/Audio/Plug-Ins/Components</code>.</p>
@@ -184,9 +189,12 @@
               <tr><td>Linux</td><td><code>~/.vst3</code></td><td><code>~/.clap</code></td></tr>
             </tbody>
           </table>
-          <p>The macOS builds aren't signed, so macOS blocks them at first. After copying them,
+          <p>The macOS zips aren't signed, so macOS blocks them at first. After copying them,
             clear the quarantine flag with <code>xattr -dr com.apple.quarantine</code> on each
             bundle.</p>
+          <p>The macOS installer isn't signed yet either. On macOS 15 and later, open it once,
+            then choose Open Anyway under System Settings → Privacy &amp; Security. On earlier
+            versions, Control-click it and choose Open.</p>
         </div>
       </div>
     </section>
