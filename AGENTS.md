@@ -25,7 +25,7 @@ Check changes to the editor in a host or the standalone, since the tests only co
 - **No overs:** every value the moving average sees for a sample must be at most that sample's request (ADR 0003). The hold length, average length and delay in `Limiter::process_frame` and `Limiter::latency` are tied together; change one and the others follow. `sample_peaks_never_pass_the_ceiling` and `true_peak_never_passes_the_ceiling` must keep passing.
 - **The reported latency is the real one:** `latency_matches_the_lookahead` checks that an impulse comes out exactly `latency()` samples later. The plugin tells the host whenever the lookahead or the true-peak mode changes.
 - **Real-time safe `process`:** allocate every buffer when the sample rate is set, and never lock on the audio thread. `assert_process_allocs` fails debug builds that allocate in `process`, and `processing_never_allocates` makes the same check in the tests.
-- **Saved identities are permanent:** hosts save the parameter `#[id]`s, `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (ADR 0011) and the installer's `AppId` (ADR 0010). Renaming one breaks every saved session or install, so add new ones beside the old ones.
+- **Saved identities are permanent:** hosts save the parameter `#[id]`s, `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (ADR 0011), the installer's `AppId` (ADR 0010) and the macOS package identifiers (ADR 0013). Renaming one breaks every saved session or install, so add new ones beside the old ones.
 - **GPL-3.0-or-later:** the project's licence (ADR 0002). A new dependency needs a GPL-compatible licence.
 
 ## Pull requests
