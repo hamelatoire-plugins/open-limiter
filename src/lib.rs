@@ -6,6 +6,7 @@ use std::sync::Arc;
 mod editor;
 pub mod limiter;
 pub mod meter;
+pub mod presets;
 pub mod true_peak;
 
 use limiter::{Limiter, Settings, MAX_LOOKAHEAD_MS};
@@ -453,3 +454,91 @@ impl Vst3Plugin for OpenLimiter {
 
 nice_export_clap!(OpenLimiter);
 nice_export_vst3!(OpenLimiter);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Sets every parameter a preset sets, the way a host does.
+    fn load(params: &LimiterParams, preset: &presets::Preset) {
+        for (id, ptr, _) in params.param_map() {
+            // SAFETY: the parameters outlive the call, and nothing else reads them meanwhile.
+            unsafe {
+                if let Some(t) = preset.target(&id, ptr) {
+                    ptr._internal_set_normalized_value(t);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn nan_free_through_every_preset() {
+        for preset in &presets::PRESETS {
+            let params = LimiterParams::default();
+            load(&params, preset);
+            let settings = params.settings();
+            let ceiling = util::db_to_gain(settings.ceiling_db);
+            let gain = util::db_to_gain(params.gain.value());
+            let mut limiter = Limiter::new(48_000.0, 2);
+            limiter.configure(params.lookahead.value(), params.true_peak.value());
+            let mut deepest = 1.0f32;
+            // A loud tone with bursts and quiet stretches, so every preset limits and releases.
+            for i in 0..96_000 {
+                let burst = if (i / 6_000) % 2 == 0 { 1.0 } else { 0.05 };
+                let x = burst * (i as f32 * 0.03).sin();
+                let mut frame = [x * gain, -0.7 * x * gain];
+                limiter.process_frame(&mut frame, &settings);
+                assert!(
+                    frame
+                        .iter()
+                        .all(|v| v.is_finite() && v.abs() <= ceiling * 1.0001),
+                    "{}: {frame:?} at {i}",
+                    preset.name
+                );
+                deepest = deepest.min(limiter.gain(0));
+            }
+            assert!(deepest < 0.99, "{} never limits", preset.name);
+        }
+    }
+
+    #[test]
+    fn presets_name_real_parameters_in_range() {
+        let params = LimiterParams::default();
+        let map = params.param_map();
+        let names: Vec<_> = presets::PRESETS.iter().map(|p| p.name).collect();
+        let unique: std::collections::BTreeSet<_> = names.iter().collect();
+        assert_eq!(names.len(), unique.len(), "{names:?}");
+        for preset in &presets::PRESETS {
+            for &(id, plain) in preset.values {
+                assert!(
+                    !presets::KEPT.contains(&id),
+                    "{}: sets kept {id}",
+                    preset.name
+                );
+                let (_, ptr, _) = map
+                    .iter()
+                    .find(|(i, _, _)| i == id)
+                    .unwrap_or_else(|| panic!("{}: no parameter {id}", preset.name));
+                let back = unsafe { ptr.preview_plain(ptr.preview_normalized(plain)) };
+                assert!(
+                    (back - plain).abs() <= plain.abs() * 1e-3 + 1e-3,
+                    "{}: {id} = {plain} comes back as {back}",
+                    preset.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_applied_preset_is_recognised_until_a_knob_moves() {
+        let params = LimiterParams::default();
+        assert!(presets::current(&params).is_none());
+        for preset in &presets::PRESETS {
+            load(&params, preset);
+            assert_eq!(presets::current(&params).map(|p| p.name), Some(preset.name));
+        }
+        let ptr = params.ceiling.as_ptr();
+        unsafe { ptr._internal_set_normalized_value(ptr.preview_normalized(-7.7)) };
+        assert!(presets::current(&params).is_none());
+    }
+}

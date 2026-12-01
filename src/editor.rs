@@ -1,3 +1,4 @@
+use crate::presets::{current, PRESETS};
 use crate::{LimiterParams, Shared, HISTORY_LEN};
 use egui::{
     self, Align2, Color32, CornerRadius, FontId, Painter, Pos2, Rect, RichText, Sense, Shape,
@@ -149,7 +150,7 @@ impl NiceEguiApp for LimiterEditor {
         egui::CentralPanel::default()
             .frame(egui::Frame::default().fill(BG).inner_margin(14.0))
             .show(ui, |ui| {
-                header(ui, setter, params, shared);
+                header(ui, gui, setter, params, shared);
                 ui.add_space(8.0);
                 let body = ui.available_rect_before_wrap();
                 let knobs_h = 104.0;
@@ -188,7 +189,13 @@ fn toggle(ui: &mut egui::Ui, setter: &ParamSetter, param: &BoolParam, label: &st
     }
 }
 
-fn header(ui: &mut egui::Ui, setter: &ParamSetter, params: &LimiterParams, shared: &Shared) {
+fn header(
+    ui: &mut egui::Ui,
+    gui: &GuiContext,
+    setter: &ParamSetter,
+    params: &LimiterParams,
+    shared: &Shared,
+) {
     ui.horizontal(|ui| {
         ui.label(RichText::new("Open Limiter").size(20.0).strong());
         ui.label(
@@ -196,6 +203,8 @@ fn header(ui: &mut egui::Ui, setter: &ParamSetter, params: &LimiterParams, share
                 .size(12.0)
                 .color(MUTED),
         );
+        ui.add_space(12.0);
+        preset_menu(ui, gui, params);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             toggle(
                 ui,
@@ -227,6 +236,33 @@ fn header(ui: &mut egui::Ui, setter: &ParamSetter, params: &LimiterParams, share
             }
         });
     });
+}
+
+/// The factory presets (ADR 0012): the matching preset's name, or "Custom".
+fn preset_menu(ui: &mut egui::Ui, gui: &GuiContext, params: &LimiterParams) {
+    ui.label(RichText::new("PRESET").size(12.0).color(MUTED));
+    let selected = current(params);
+    egui::ComboBox::from_id_salt("preset")
+        .width(150.0)
+        .selected_text(selected.map_or("Custom", |p| p.name))
+        .show_ui(ui, |ui| {
+            for preset in &PRESETS {
+                let is = selected.is_some_and(|p| p.name == preset.name);
+                if ui
+                    .selectable_label(is, preset.name)
+                    .on_hover_text(preset.description)
+                    .clicked()
+                {
+                    preset.apply(params, gui);
+                }
+            }
+        })
+        .response
+        .on_hover_text(
+            selected.map_or("Your own settings. Pick a preset to start from", |p| {
+                p.description
+            }),
+        );
 }
 
 fn graph(ui: &mut egui::Ui, rect: Rect, params: &LimiterParams, shared: &Shared) {

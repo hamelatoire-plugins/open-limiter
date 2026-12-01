@@ -17,6 +17,7 @@ Check changes to the editor in a host or the standalone, since the tests only co
 - `src/limiter.rs`: the limiter: requests, hold, release, moving average and delay (ADR 0003 to 0006).
 - `src/true_peak.rs`: the BS.1770 4x true-peak interpolator, from Open Loudness Meter (ADR 0004).
 - `src/meter.rs`: the BS.1770 loudness meter, from Open Loudness Meter (ADR 0007).
+- `src/presets.rs`: the factory presets and the menu's matching (ADR 0012).
 - `src/lib.rs`: parameters, latency reporting and what the editor reads. `src/editor.rs`: the window.
 
 ## Rules the code depends on

@@ -18,6 +18,9 @@ written in Rust with [nice-plug](https://codeberg.org/RustAudio/nice-plug) and e
   between.
 - Input, output and gain-reduction meters, an eight-second graph of the input, output and gain
   reduction, the output's highest true peak, and its short-term and integrated loudness in LUFS.
+- **Presets** in the header: Safety Peak Catch, Streaming Master, Loud Master, Drum Bus Smash,
+  Vocal Peak Control, Bass Leveler and Wide Mix Bus. Hover one to see what it's for. Picking one
+  sets every control and can be undone in the host. The menu shows Custom once a knob moves.
 - Mono or stereo. Drag a knob up or down to turn it, hold Shift for fine steps, and double-click
   to reset it.
 
