@@ -1,13 +1,14 @@
 use nice_plug::prelude::*;
 use nice_plug_egui::EguiEditorState;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 mod editor;
 pub mod limiter;
 pub mod meter;
 pub mod presets;
 pub mod true_peak;
+pub mod user_presets;
 
 use limiter::{Limiter, Settings, MAX_LOOKAHEAD_MS};
 use meter::Meter;
@@ -159,6 +160,11 @@ pub struct LimiterParams {
     /// Limits the peaks between samples too. Adds latency.
     #[id = "true-peak"]
     pub true_peak: BoolParam,
+
+    /// The user preset last loaded or saved, so the menu still shows it after the editor or
+    /// the project is reopened (ADR 0016).
+    #[persist = "user-preset"]
+    pub user_preset: Arc<RwLock<String>>,
 }
 
 pub const GAIN_MIN_DB: f32 = -12.0;
@@ -227,6 +233,7 @@ impl Default for LimiterParams {
             .with_value_to_string(formatters::v2s_f32_percentage(0))
             .with_string_to_value(formatters::s2v_f32_percentage()),
             true_peak: BoolParam::new("True peak", true).non_automatable(),
+            user_preset: Arc::new(RwLock::new(String::new())),
         }
     }
 }
