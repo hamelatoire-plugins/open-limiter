@@ -22,4 +22,4 @@ A PRESET menu in the header offers starting points: Safety Peak Catch, Streaming
 - A new parameter goes back to its default whenever a preset is applied. Give it a value in the presets that need one, or add it to `KEPT`.
 - Picking a preset can change the latency, which the host picks up as with a knob move.
 - `nan_free_through_every_preset` (which also checks the ceiling holds), `presets_name_real_parameters_in_range` and `an_applied_preset_is_recognised_until_a_knob_moves` cover the presets; how they sound still needs listening to on real material.
-- The menu isn't saved: it's worked out from the parameters, so a session reopens on the preset it still matches.
+- The factory menu isn't saved: it's worked out from the parameters, so a session reopens on the preset it still matches. The menu also lists the user presets ([ADR 0014](0014-user-presets.md)), and the name of the last user preset is saved with the project.

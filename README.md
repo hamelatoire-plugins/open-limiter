@@ -21,6 +21,11 @@ written in Rust with [nice-plug](https://codeberg.org/RustAudio/nice-plug) and e
 - **Presets** in the header: Safety Peak Catch, Streaming Master, Loud Master, Drum Bus Smash,
   Vocal Peak Control, Bass Leveler and Wide Mix Bus. Hover one to see what it's for. Picking one
   sets every control and can be undone in the host. The menu shows Custom once a knob moves.
+- **User presets** in the same menu: save the current settings under a name, load them later, and
+  delete them. Each one is a JSON file in `Documents\Hamelatoire\Open Limiter\Presets` on Windows,
+  `~/Documents/Hamelatoire/Open Limiter/Presets` on Linux, or
+  `~/Library/Audio/Presets/Hamelatoire/Open Limiter/Presets` on macOS. The Folder button opens it.
+  See [ADR 0014](docs/adr/0014-user-presets.md).
 - Mono or stereo. Drag a knob up or down to turn it, hold Shift for fine steps, and double-click
   to reset it.
 
