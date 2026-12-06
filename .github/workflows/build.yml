@@ -231,10 +231,112 @@ jobs:
           path: target/installer/*.exe
           if-no-files-found: error
 
+  # The Linux packages (ADR 0015), one job per format. Each builds its package from the Linux
+  # bundles, installs it, checks that the plugins are in /usr/lib/vst3 and /usr/lib/clap, then
+  # removes it and checks they are gone.
+  packages-deb:
+    name: Linux package (.deb)
+    if: needs.version.outputs.build == 'true'
+    needs: [version, build]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: open-limiter-plugins-linux
+          path: target/bundled
+      - name: Build the .deb
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: ./installer/linux/build.sh --version "$VERSION" --format deb
+      - name: Install the .deb and check the plugins
+        run: |
+          pkg=$(ls target/installer/*.deb)
+          sudo apt-get install -y "./$pkg"
+          test -f /usr/lib/clap/OpenLimiter.clap
+          test -d /usr/lib/vst3/OpenLimiter.vst3/Contents
+          sudo apt-get remove -y open-limiter
+          ! test -e /usr/lib/clap/OpenLimiter.clap
+          ! test -e /usr/lib/vst3/OpenLimiter.vst3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-limiter-installer-linux-deb
+          path: target/installer/*.deb
+          if-no-files-found: error
+
+  packages-rpm:
+    name: Linux package (.rpm)
+    if: needs.version.outputs.build == 'true'
+    needs: [version, build]
+    runs-on: ubuntu-22.04
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: open-limiter-plugins-linux
+          path: target/bundled
+      - name: Build the .rpm
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          dnf install -y rpm-build
+          ./installer/linux/build.sh --version "$VERSION" --format rpm
+      - name: Install the .rpm and check the plugins
+        run: |
+          pkg=$(ls target/installer/*.rpm)
+          dnf install -y "./$pkg"
+          test -f /usr/lib/clap/OpenLimiter.clap
+          test -d /usr/lib/vst3/OpenLimiter.vst3/Contents
+          dnf remove -y open-limiter
+          ! test -e /usr/lib/clap/OpenLimiter.clap
+          ! test -e /usr/lib/vst3/OpenLimiter.vst3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-limiter-installer-linux-rpm
+          path: target/installer/*.rpm
+          if-no-files-found: error
+
+  packages-arch:
+    name: Linux package (Arch)
+    if: needs.version.outputs.build == 'true'
+    needs: [version, build]
+    runs-on: ubuntu-22.04
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: open-limiter-plugins-linux
+          path: target/bundled
+      # makepkg refuses to run as root, so the package is built as a normal user.
+      - name: Build the Arch package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          pacman -Sy --noconfirm base-devel
+          useradd --create-home builder
+          chown -R builder "$GITHUB_WORKSPACE"
+          runuser -u builder -- env VERSION="$VERSION" bash installer/linux/build.sh --version "$VERSION" --format arch
+      - name: Install the Arch package and check the plugins
+        run: |
+          pkg=$(ls target/installer/*.pkg.tar.zst)
+          pacman -U --noconfirm "./$pkg"
+          test -f /usr/lib/clap/OpenLimiter.clap
+          test -d /usr/lib/vst3/OpenLimiter.vst3/Contents
+          pacman -R --noconfirm open-limiter
+          ! test -e /usr/lib/clap/OpenLimiter.clap
+          ! test -e /usr/lib/vst3/OpenLimiter.vst3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-limiter-installer-linux-arch
+          path: target/installer/*.pkg.tar.zst
+          if-no-files-found: error
+
   release:
     name: Release
     if: needs.version.outputs.release == 'true'
-    needs: [version, build]
+    needs: [version, build, packages-deb, packages-rpm, packages-arch]
     runs-on: ubuntu-latest
     permissions:
       contents: write
