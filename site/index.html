@@ -162,9 +162,24 @@
             <h3>Linux <small>x86-64</small></h3>
             <ul class="files">
               <li>
+                <a data-asset-pattern="-linux-amd64\.deb$" data-fallback
+                   href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest">
+                  <strong>Debian and Ubuntu</strong><span>Installs the VST3 and CLAP plugins system-wide (.deb)</span></a>
+              </li>
+              <li>
+                <a data-asset-pattern="-linux-x86_64\.rpm$" data-fallback
+                   href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest">
+                  <strong>Fedora</strong><span>Installs the VST3 and CLAP plugins system-wide (.rpm)</span></a>
+              </li>
+              <li>
+                <a data-asset-pattern="-linux-x86_64\.pkg\.tar\.zst$" data-fallback
+                   href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest">
+                  <strong>Arch</strong><span>Installs the VST3 and CLAP plugins system-wide (.pkg.tar.zst)</span></a>
+              </li>
+              <li>
                 <a data-asset="open-limiter-plugins-linux.zip"
                    href="https://github.com/hamelatoire-plugins/open-limiter/releases/latest/download/open-limiter-plugins-linux.zip">
-                  <strong>VST3 and CLAP</strong><span>open-limiter-plugins-linux.zip</span></a>
+                  <strong>VST3 and CLAP</strong><span>open-limiter-plugins-linux.zip, without root</span></a>
               </li>
             </ul>
           </div>
@@ -189,6 +204,14 @@
               <tr><td>Linux</td><td><code>~/.vst3</code></td><td><code>~/.clap</code></td></tr>
             </tbody>
           </table>
+          <p>On Linux, the packages install the plugins system-wide, to <code>/usr/lib/vst3</code> and
+            <code>/usr/lib/clap</code>, where hosts look by default. Install with
+            <code>sudo apt install ./&lt;file&gt;</code> (Debian and Ubuntu),
+            <code>sudo dnf install ./&lt;file&gt;</code> (Fedora) or
+            <code>sudo pacman -U ./&lt;file&gt;</code> (Arch). Remove it with
+            <code>sudo apt remove open-limiter</code>, <code>sudo dnf remove open-limiter</code> or
+            <code>sudo pacman -R open-limiter</code>. Without root, use the zip and copy the bundles
+            into <code>~/.vst3</code> and <code>~/.clap</code>.</p>
           <p>The macOS zips aren't signed, so macOS blocks them at first. After copying them,
             clear the quarantine flag with <code>xattr -dr com.apple.quarantine</code> on each
             bundle.</p>
