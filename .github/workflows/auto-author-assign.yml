@@ -1,7 +1,11 @@
 name: Auto Author Assign
 
+# `pull_request`, not `pull_request_target`: the organization's Actions policy blocks
+# `pull_request_target` on public repositories, which made this workflow fail to start on every
+# pull request. For pull requests from branches of this repository, `pull_request` still gets the
+# write permission below; ones from forks are skipped.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions:
@@ -9,6 +13,7 @@ permissions:
 
 jobs:
   assign-author:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: toshimaru/auto-author-assign@v3.1.1
