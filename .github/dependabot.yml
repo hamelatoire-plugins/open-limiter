@@ -5,6 +5,9 @@ version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
+    # Labels replace Dependabot's defaults, so keep those beside release:patch, which
+    # publishes a patch release when the pull request merges.
+    labels: [dependencies, rust, 'release:patch']
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -13,6 +16,9 @@ updates:
         patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
+    # Labels replace Dependabot's defaults, so keep those beside release:patch, which
+    # publishes a patch release when the pull request merges.
+    labels: [dependencies, github_actions, 'release:patch']
     schedule:
       interval: weekly
     groups:
