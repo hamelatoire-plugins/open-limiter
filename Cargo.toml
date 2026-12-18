@@ -21,11 +21,11 @@ path = "src/main.rs"
 nice-plug = { git = "https://codeberg.org/RustAudio/nice-plug.git", rev = "93940e8d43c13c909510db089235f3045b02b6a4", features = ["assert_process_allocs", "standalone", "unsafe_standalone_dpi_fix"] }
 nice-plug-egui = { git = "https://codeberg.org/RustAudio/nice-plug.git", rev = "93940e8d43c13c909510db089235f3045b02b6a4" }
 # nice-plug-egui no longer re-exports egui; keep this on the version it uses.
-egui = { version = "0.37", default-features = false, features = ["monochrome_emoji_fonts"] }
+egui = { version = "0.38", default-features = false, features = ["monochrome_emoji_fonts"] }
 # User presets (src/user_presets.rs, ADR 0016): JSON files in a per-user folder.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-dirs = "6"
+dirs = "7"
 
 [dev-dependencies]
 # The allocator nice-plug's `assert_process_allocs` installs, so tests can make the same check.
