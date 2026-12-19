@@ -41,6 +41,10 @@ Installing a package needs root, as every package manager does. A per-user insta
 - Each packaging job installs its package on the same runner or container, checks that the bundles are in `/usr/lib/vst3` and `/usr/lib/clap`, then removes the package and checks they are gone.
 - The packaging jobs are not required checks. They gate the release, as the macOS installer does, because the Release job waits for every build job.
 
+## ARM64
+
+The packages are also built for ARM64 Linux, following the family rule in open-plugins-bundle's ADR 0012. `installer/linux/build.sh` takes `--arch x86_64|aarch64`, and by default reads the architecture from the `.clap`'s ELF header. The ARM64 files are `-linux-arm64.deb`, `-linux-aarch64.rpm` and `-linux-aarch64.pkg.tar.zst`, built from the `linux-arm64` bundles by the `packages-*-arm64` jobs. The package names don't change. The `.deb` and `.rpm` are built and installed on GitHub's ARM runner. The Arch package is built for `aarch64` in the x86_64 `archlinux` container, since Docker Hub has no ARM64 image, and isn't installed there.
+
 ## Considered Options
 
 - **Per-user installs to `~/.vst3` and `~/.clap`:** no root, but a package can't do it for every user, and a tarball plus script would be a second installer to maintain. Left as a manual step in the README.
