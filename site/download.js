@@ -51,6 +51,14 @@
     }
   }
 
+  // The ARM64 Linux card (open-plugins-bundle ADR 0012) stays hidden until the latest release
+  // has one of its files. Then the four platform cards sit two by two.
+  const arm64 = document.getElementById("linux-arm64");
+  if (arm64 && [...arm64.querySelectorAll("li")].some((li) => !li.hidden)) {
+    arm64.hidden = false;
+    arm64.closest(".grid").classList.add("two");
+  }
+
   const name = release.name || release.tag_name;
   note.textContent = `Latest: ${name}. Older versions are on the `;
   const all = document.createElement("a");
