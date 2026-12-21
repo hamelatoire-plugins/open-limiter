@@ -9,7 +9,7 @@ updates:
     # publishes a patch release when the pull request merges.
     labels: [dependencies, rust, 'release:patch']
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 5
     groups:
       crates:
@@ -20,7 +20,7 @@ updates:
     # publishes a patch release when the pull request merges.
     labels: [dependencies, github_actions, 'release:patch']
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       actions:
         patterns: ['*']

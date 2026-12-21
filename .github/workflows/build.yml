@@ -24,7 +24,7 @@ jobs:
   # the next patch version.
   version:
     name: Version
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux-orbstack]
     permissions:
       contents: read
       pull-requests: read
@@ -32,7 +32,6 @@ jobs:
       version: ${{ steps.next.outputs.version }}
       release: ${{ steps.next.outputs.release }}
       build: ${{ steps.changes.outputs.build }}
-      macos_runner: ${{ steps.mac.outputs.runner }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -91,31 +90,6 @@ jobs:
           echo "release=$release" >> "$GITHUB_OUTPUT"
           echo "Version: $version (released: $release)"
 
-      # Where the macOS build runs: the org's self-hosted Mac (label macos-native) when GitHub
-      # lists it online, otherwise GitHub's macos-latest, so a build never sits in the queue
-      # waiting for a Mac that is off. Listing the org's runners needs the RUNNER_STATUS_TOKEN
-      # secret: a fine-grained token with the organization permission "Self-hosted runners: read".
-      # Without it (pull requests from forks never get it) the build uses macos-latest.
-      - id: mac
-        env:
-          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
-        run: |
-          runner='"macos-latest"'
-          if [[ -z "$GH_TOKEN" ]]; then
-            echo "::warning::RUNNER_STATUS_TOKEN isn't set, so macOS builds on GitHub's macos-latest"
-          elif online=$(gh api --paginate "orgs/$GITHUB_REPOSITORY_OWNER/actions/runners" \
-              --jq '.runners[] | select(.status == "online") | select(any(.labels[]; .name == "macos-native")) | .name'); then
-            if [[ -n "$online" ]]; then
-              runner='["self-hosted","macos-native"]'
-            else
-              echo "::notice::The self-hosted Mac is offline, so macOS builds on GitHub's macos-latest"
-            fi
-          else
-            echo "::warning::Couldn't list the org's runners, so macOS builds on GitHub's macos-latest"
-          fi
-          echo "runner=$runner" >> "$GITHUB_OUTPUT"
-          echo "macOS runner: $runner"
-
   build:
     needs: version
     strategy:
@@ -123,15 +97,15 @@ jobs:
       matrix:
         include:
           - { name: windows, os: windows-latest }
-          - { name: linux, os: ubuntu-22.04 }
-          # ARM64 Linux (Raspberry Pi, Asahi Linux, ARM laptops), on GitHub's ARM runner.
-          - { name: linux-arm64, os: ubuntu-22.04-arm }
+          - { name: linux, os: [self-hosted, linux-orbstack] }
+          # ARM64 Linux (Raspberry Pi, Asahi Linux, ARM laptops), on the org's arm64 OrbStack VM.
+          - { name: linux-arm64, os: [self-hosted, linux-orbstack-arm64] }
           # Built for both Apple Silicon and Intel, then joined into one universal bundle.
-          # Runs on the org's self-hosted Mac (label macos-native), which needs Xcode installed,
-          # or on GitHub's macos-latest when that Mac is offline (the Version job decides).
+          # Runs on the org's Mac mini (label macos-native), which needs Xcode installed. It waits
+          # in the queue while the Mac is offline.
           - { name: macos-universal, os: [self-hosted, macos-native] }
     name: Build ${{ matrix.name }}
-    runs-on: ${{ matrix.name == 'macos-universal' && fromJSON(needs.version.outputs.macos_runner) || matrix.os }}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
         if: needs.version.outputs.build == 'true'
@@ -281,7 +255,7 @@ jobs:
     name: Linux package (.deb)
     if: needs.version.outputs.build == 'true'
     needs: [version, build]
-    runs-on: ubuntu-22.04
+    runs-on: [self-hosted, linux-orbstack]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -311,7 +285,7 @@ jobs:
     name: Linux package (.rpm)
     if: needs.version.outputs.build == 'true'
     needs: [version, build]
-    runs-on: ubuntu-22.04
+    runs-on: [self-hosted, linux-orbstack]
     container: fedora:latest
     steps:
       - uses: actions/checkout@v7
@@ -340,11 +314,18 @@ jobs:
           path: target/installer/*.rpm
           if-no-files-found: error
 
+      # The container runs as root, so it leaves root's files in the workspace. The VM keeps
+      # its workspace between jobs, so give them back to the runner's user or its next checkout
+      # can't clean them up.
+      - name: Give the workspace back to the runner
+        if: always()
+        run: chown -R --reference="$GITHUB_WORKSPACE/.." "$GITHUB_WORKSPACE"
+
   packages-arch:
     name: Linux package (Arch)
     if: needs.version.outputs.build == 'true'
     needs: [version, build]
-    runs-on: ubuntu-22.04
+    runs-on: [self-hosted, linux-orbstack]
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v7
@@ -376,6 +357,13 @@ jobs:
           path: target/installer/*.pkg.tar.zst
           if-no-files-found: error
 
+      # The container runs as root, so it leaves root's files in the workspace. The VM keeps
+      # its workspace between jobs, so give them back to the runner's user or its next checkout
+      # can't clean them up.
+      - name: Give the workspace back to the runner
+        if: always()
+        run: chown -R --reference="$GITHUB_WORKSPACE/.." "$GITHUB_WORKSPACE"
+
   # The same packages for ARM64 Linux, from the linux-arm64 bundles. The .deb and .rpm are built
   # and installed on GitHub's ARM runner. Docker Hub has no ARM64 archlinux image, so the Arch
   # package is built for aarch64 in the x86_64 container and not installed. These jobs have names
@@ -384,7 +372,7 @@ jobs:
     name: Linux package (.deb, ARM64)
     if: needs.version.outputs.build == 'true'
     needs: [version, build]
-    runs-on: ubuntu-22.04-arm
+    runs-on: [self-hosted, linux-orbstack-arm64]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -414,7 +402,7 @@ jobs:
     name: Linux package (.rpm, ARM64)
     if: needs.version.outputs.build == 'true'
     needs: [version, build]
-    runs-on: ubuntu-22.04-arm
+    runs-on: [self-hosted, linux-orbstack-arm64]
     container: fedora:latest
     steps:
       - uses: actions/checkout@v7
@@ -443,11 +431,18 @@ jobs:
           path: target/installer/*.rpm
           if-no-files-found: error
 
+      # The container runs as root, so it leaves root's files in the workspace. The VM keeps
+      # its workspace between jobs, so give them back to the runner's user or its next checkout
+      # can't clean them up.
+      - name: Give the workspace back to the runner
+        if: always()
+        run: chown -R --reference="$GITHUB_WORKSPACE/.." "$GITHUB_WORKSPACE"
+
   packages-arch-arm64:
     name: Linux package (Arch, ARM64)
     if: needs.version.outputs.build == 'true'
     needs: [version, build]
-    runs-on: ubuntu-22.04
+    runs-on: [self-hosted, linux-orbstack]
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v7
@@ -470,11 +465,18 @@ jobs:
           path: target/installer/*.pkg.tar.zst
           if-no-files-found: error
 
+      # The container runs as root, so it leaves root's files in the workspace. The VM keeps
+      # its workspace between jobs, so give them back to the runner's user or its next checkout
+      # can't clean them up.
+      - name: Give the workspace back to the runner
+        if: always()
+        run: chown -R --reference="$GITHUB_WORKSPACE/.." "$GITHUB_WORKSPACE"
+
   release:
     name: Release
     if: needs.version.outputs.release == 'true'
     needs: [version, build, packages-deb, packages-rpm, packages-arch, packages-deb-arm64, packages-rpm-arm64, packages-arch-arm64]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux-orbstack]
     permissions:
       contents: write
     steps:
