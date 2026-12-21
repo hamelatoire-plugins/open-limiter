@@ -94,6 +94,9 @@ jobs:
     needs: version
     strategy:
       fail-fast: false
+      # One build at a time: the OrbStack VMs run on the Mac mini, so the Linux and macOS
+      # builds would otherwise compete for the same machine.
+      max-parallel: 1
       matrix:
         include:
           - { name: windows, os: windows-latest }
